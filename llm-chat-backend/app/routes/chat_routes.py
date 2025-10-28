@@ -103,23 +103,10 @@ async def chat(
 
 @router.get("/chat/history", response_model=HistoryResponse)
 async def get_history(
-    limit: int = 20,
+    limit: int = 5,
     mode: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    """
-    📚 **Get Chat History**
-
-    Retrieve recent chat messages with optional filtering.
-
-    **Parameters:**
-    - `limit`: Maximum number of messages to return (default: 20)
-    - `mode`: Optional filter by chat mode ('general' or 'story')
-
-    **Example:**
-    - Get last 10 general chat messages: `/chat/history?limit=10&mode=general`
-    - Get last 20 messages (any mode): `/chat/history?limit=20`
-    """
     try:
         if mode and mode not in ["general", "story"]:
             raise HTTPException(
@@ -139,7 +126,7 @@ async def get_history(
         )
 
     except Exception as e:
-        print(f"❌ Error in get_history endpoint: {e}")
+        print(f" Error in get_history endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while retrieving chat history: {str(e)}"

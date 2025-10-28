@@ -301,6 +301,94 @@ input:checked + .slider:before {
   background: #a8a8a8;
 }
 
+/* Markdown styling for bot messages */
+.message.bot .message-text h1,
+.message.bot .message-text h2,
+.message.bot .message-text h3,
+.message.bot .message-text h4,
+.message.bot .message-text h5,
+.message.bot .message-text h6 {
+  margin: 0.5em 0;
+  color: #2c3e50;
+  font-weight: 600;
+}
+
+.message.bot .message-text h1 {
+  font-size: 1.5em;
+  border-bottom: 2px solid #3498db;
+  padding-bottom: 0.3em;
+}
+
+.message.bot .message-text h2 {
+  font-size: 1.3em;
+  color: #e74c3c;
+}
+
+.message.bot .message-text h3 {
+  font-size: 1.1em;
+  color: #f39c12;
+}
+
+.message.bot .message-text ul,
+.message.bot .message-text ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+
+.message.bot .message-text li {
+  margin: 0.3em 0;
+  line-height: 1.5;
+}
+
+.message.bot .message-text p {
+  margin: 0.5em 0;
+  line-height: 1.6;
+}
+
+.message.bot .message-text strong {
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.message.bot .message-text em {
+  font-style: italic;
+  color: #7f8c8d;
+}
+
+.message.bot .message-text code {
+  background-color: #f8f9fa;
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9em;
+  color: #e74c3c;
+}
+
+.message.bot .message-text pre {
+  background-color: #f8f9fa;
+  padding: 1em;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 0.5em 0;
+}
+
+.message.bot .message-text blockquote {
+  border-left: 4px solid #3498db;
+  margin: 0.5em 0;
+  padding-left: 1em;
+  color: #7f8c8d;
+  font-style: italic;
+}
+
+.message.bot .message-text a {
+  color: #3498db;
+  text-decoration: none;
+}
+
+.message.bot .message-text a:hover {
+  text-decoration: underline;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
   .App {

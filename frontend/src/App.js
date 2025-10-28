@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
 import './App.css';
 
 function App() {
@@ -72,7 +73,27 @@ function App() {
     }
   };
 
-  const clearChat = () => {
+  const resetChat = async () => {
+    try {
+      // Clear database history
+      const response = await fetch('/api/chat/history', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log(`Reset successful: ${data.message}`);
+      } else {
+        console.error('Failed to reset chat history on server');
+      }
+    } catch (error) {
+      console.error('Error resetting chat history:', error);
+    }
+
+    // Clear local frontend state regardless of API call result
     setMessages([]);
   };
 
@@ -108,8 +129,8 @@ function App() {
                 </div>
               </label>
             </div>
-            <button className="clear-btn" onClick={clearChat}>
-              Clear Chat
+            <button className="clear-btn" onClick={resetChat}>
+              Reset
             </button>
           </div>
         </div>
@@ -118,7 +139,13 @@ function App() {
           {messages.map((msg, index) => (
             <div key={index} className={`message ${msg.type}`}>
               <div className="message-content">
-                <div className="message-text">{msg.message}</div>
+                <div className="message-text">
+                  {msg.type === 'bot' ? (
+                    <ReactMarkdown>{msg.message}</ReactMarkdown>
+                  ) : (
+                    msg.message
+                  )}
+                </div>
                 <div className="message-timestamp">{msg.timestamp}</div>
               </div>
             </div>

@@ -20,21 +20,12 @@ async def lifespan(app: FastAPI):
     Lifespan event handler for startup and shutdown events.
     """
     # Startup
-    print("\n" + "="*60)
-    print("🚀 Starting LLM Chat Backend with Story Mode")
-    print("="*60)
-
     try:
         # Validate configuration
         config.validate()
-        config.display_config()
 
         # Initialize database
         init_db()
-
-        print("✅ Application started successfully!")
-        print("📝 API Documentation available at: http://localhost:8000/docs")
-        print("="*60 + "\n")
 
     except Exception as e:
         print(f"❌ Failed to start application: {e}")
@@ -43,11 +34,7 @@ async def lifespan(app: FastAPI):
     yield
 
     # Shutdown
-    print("\n" + "="*60)
-    print("👋 Shutting down application...")
     close_db()
-    print("✅ Shutdown complete")
-    print("="*60 + "\n")
 
 
 # Create FastAPI app
