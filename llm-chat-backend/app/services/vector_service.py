@@ -6,7 +6,7 @@ from typing import List, Dict, Optional, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from app.models import StoryChunk, ChatHistory
+from app.models import StoryChunk
 from app.services.embedding_service import embedding_service
 from app.config import config
 
@@ -14,7 +14,7 @@ from app.config import config
 class VectorSearchService:
     """
     Service for performing vector similarity search using pgvector.
-    Supports semantic search over story chunks and chat history.
+    Supports semantic search over story chunks.
     """
 
     def __init__(self):
@@ -57,10 +57,10 @@ class VectorSearchService:
                         id,
                         chunk_text,
                         metadata,
-                        1 - (embedding <=> :query_embedding::vector) as similarity
+                        1 - (embedding <=> :query_embedding) as similarity
                     FROM story_chunks
-                    WHERE 1 - (embedding <=> :query_embedding::vector) >= :threshold
-                    ORDER BY embedding <=> :query_embedding::vector
+                    WHERE 1 - (embedding <=> :query_embedding) >= :threshold
+                    ORDER BY embedding <=> :query_embedding
                     LIMIT :limit
                 """),
                 {
@@ -87,75 +87,6 @@ class VectorSearchService:
             print(f"❌ Error searching similar story chunks: {e}")
             raise
 
-    def search_similar_messages(
-        self,
-        db: Session,
-        query: str,
-        top_k: Optional[int] = None,
-        mode: Optional[str] = None
-    ) -> List[Tuple[ChatHistory, float]]:
-        """
-        Search for chat messages similar to the query.
-
-        Args:
-            db: Database session
-            query: Search query text
-            top_k: Number of results to return
-            mode: Optional filter by chat mode ('general' or 'story')
-
-        Returns:
-            List of (ChatHistory, similarity_score) tuples
-        """
-        try:
-            # Generate embedding for the query
-            query_embedding = self.embedding_service.generate_embedding(query)
-
-            # Use provided top_k or default
-            k = top_k if top_k is not None else self.top_k
-
-            # Build query with optional mode filter
-            mode_filter = "AND mode = :mode" if mode else ""
-
-            results = db.execute(
-                text(f"""
-                    SELECT
-                        id,
-                        user_msg,
-                        bot_reply,
-                        mode,
-                        created_at,
-                        1 - (embedding <=> :query_embedding::vector) as similarity
-                    FROM chat_history
-                    WHERE embedding IS NOT NULL
-                    {mode_filter}
-                    ORDER BY embedding <=> :query_embedding::vector
-                    LIMIT :limit
-                """),
-                {
-                    "query_embedding": str(query_embedding),
-                    "mode": mode,
-                    "limit": k
-                }
-            ).fetchall()
-
-            # Convert results to ChatHistory objects with similarity scores
-            messages_with_scores = []
-            for row in results:
-                message = ChatHistory(
-                    id=row[0],
-                    user_msg=row[1],
-                    bot_reply=row[2],
-                    mode=row[3],
-                    created_at=row[4]
-                )
-                similarity = float(row[5])
-                messages_with_scores.append((message, similarity))
-
-            return messages_with_scores
-
-        except Exception as e:
-            print(f"❌ Error searching similar messages: {e}")
-            raise
 
     def store_story_chunk(
         self,
@@ -194,7 +125,7 @@ class VectorSearchService:
 
         except Exception as e:
             db.rollback()
-            print(f"❌ Error storing story chunk: {e}")
+            print(f" Error storing story chunk: {e}")
             raise
 
     def store_story_chunks_batch(
@@ -234,13 +165,13 @@ class VectorSearchService:
             db.bulk_save_objects(story_chunks)
             db.commit()
 
-            print(f"✅ Successfully stored {len(story_chunks)} story chunks")
+            print(f" Successfully stored {len(story_chunks)} story chunks")
 
             return story_chunks
 
         except Exception as e:
             db.rollback()
-            print(f"❌ Error storing story chunks batch: {e}")
+            print(f" Error storing story chunks batch: {e}")
             raise
 
     def get_all_story_chunks(self, db: Session) -> List[StoryChunk]:
@@ -258,7 +189,6 @@ class VectorSearchService:
     def delete_all_story_chunks(self, db: Session) -> int:
         """
         Delete all story chunks from the database.
-        Useful for re-ingesting a story.
 
         Args:
             db: Database session
@@ -267,12 +197,10 @@ class VectorSearchService:
             Number of chunks deleted
         """
         try:
-            count = db.query(StoryChunk).count()
-            db.query(StoryChunk).delete()
+            deleted_count = db.query(StoryChunk).delete()
             db.commit()
-            print(f"🗑️  Deleted {count} story chunks")
-            return count
-
+            print(f"🗑️  Deleted {deleted_count} story chunks")
+            return deleted_count
         except Exception as e:
             db.rollback()
             print(f"❌ Error deleting story chunks: {e}")

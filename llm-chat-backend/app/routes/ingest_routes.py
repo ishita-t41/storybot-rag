@@ -5,8 +5,8 @@ Handles storybook ingestion and processing.
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
-from typing import Optional
-import json
+import io
+from PyPDF2 import PdfReader
 
 from app.database import get_db
 from app.services.vector_service import vector_search_service
@@ -122,7 +122,7 @@ async def ingest_story(
                 detail="No valid chunks could be created from the provided text"
             )
 
-        print(f"📝 Created {len(chunks)} chunks from input text")
+        print(f" Created {len(chunks)} chunks from input text")
 
         # Prepare chunk data with metadata
         chunk_data = []
@@ -144,13 +144,13 @@ async def ingest_story(
         return IngestResponse(
             chunks_created=len(stored_chunks),
             total_characters=total_characters,
-            message=f"✅ Successfully ingested story with {len(stored_chunks)} chunks"
+            message=f" Successfully ingested story with {len(stored_chunks)} chunks"
         )
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        print(f"❌ Error in ingest endpoint: {e}")
+        print(f" Error in ingest endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while ingesting the story: {str(e)}"
@@ -170,31 +170,65 @@ async def ingest_story_file(
 
     **Supported Formats:**
     - Plain text files (.txt)
-    - UTF-8 encoding recommended
+    - PDF files (.pdf)
+    - UTF-8 encoding recommended for text files
 
     **Parameters:**
     - `file`: The story file to upload
     - `clear_existing`: If `true`, deletes existing story chunks first
 
     **Example:**
-    Upload a `.txt` file via form-data with key `file`
+    Upload a `.txt` or `.pdf` file via form-data with key `file`
     """
     try:
         # Read file content
         content = await file.read()
 
-        # Decode content
-        try:
-            text = content.decode('utf-8')
-        except UnicodeDecodeError:
-            # Try other encodings
+        # Determine file type and extract text
+        text = None
+        file_extension = file.filename.lower().split('.')[-1] if file.filename else ''
+
+        if file_extension == 'pdf':
+            # Process PDF file
             try:
-                text = content.decode('latin-1')
-            except Exception:
+                pdf_file = io.BytesIO(content)
+                pdf_reader = PdfReader(pdf_file)
+
+                # Extract text from all pages
+                text_parts = []
+                for page_num, page in enumerate(pdf_reader.pages):
+                    page_text = page.extract_text()
+                    if page_text:
+                        text_parts.append(page_text)
+
+                text = '\n'.join(text_parts)
+
+                if not text or len(text.strip()) == 0:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="PDF file contains no extractable text"
+                    )
+
+                print(f"📄 Extracted text from {len(pdf_reader.pages)} PDF pages")
+
+            except Exception as e:
                 raise HTTPException(
                     status_code=400,
-                    detail="Unable to decode file. Please ensure it's a valid text file with UTF-8 or Latin-1 encoding"
+                    detail=f"Unable to process PDF file: {str(e)}"
                 )
+        else:
+            # Process as text file
+            try:
+                text = content.decode('utf-8')
+            except UnicodeDecodeError:
+                # Try other encodings
+                try:
+                    text = content.decode('latin-1')
+                except Exception:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Unable to decode file. Please ensure it's a valid text file with UTF-8 or Latin-1 encoding"
+                    )
 
         if not text or len(text.strip()) == 0:
             raise HTTPException(
@@ -209,7 +243,7 @@ async def ingest_story_file(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"❌ Error in ingest_file endpoint: {e}")
+        print(f" Error in ingest_file endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while processing the file: {str(e)}"
@@ -249,7 +283,7 @@ async def get_story_stats(db: Session = Depends(get_db)):
         )
 
     except Exception as e:
-        print(f"❌ Error in story_stats endpoint: {e}")
+        print(f" Error in story_stats endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while retrieving story statistics: {str(e)}"
@@ -274,7 +308,7 @@ async def delete_story(db: Session = Depends(get_db)):
         )
 
     except Exception as e:
-        print(f"❌ Error in delete_story endpoint: {e}")
+        print(f" Error in delete_story endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while deleting story chunks: {str(e)}"

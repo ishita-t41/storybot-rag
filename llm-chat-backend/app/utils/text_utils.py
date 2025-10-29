@@ -4,65 +4,37 @@ Includes functions for splitting text, formatting responses, etc.
 """
 from typing import List, Dict
 import re
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-def chunk_text(text: str, chunk_size: int = 1200, overlap: int = 200) -> List[str]:
-    """
-    Split text into overlapping chunks for better context preservation.
-
-    Args:
-        text: The input text to chunk
-        chunk_size: Maximum size of each chunk in characters
-        overlap: Number of characters to overlap between chunks
-
-    Returns:
-        List of text chunks
-    """
+def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> List[str]:
     if not text or len(text) == 0:
         return []
 
     # Clean the text
     text = text.strip()
 
-    # If text is smaller than chunk size, return as single chunk
+    # If text is smaller than chunk_size, return as single chunk
     if len(text) <= chunk_size:
         return [text]
 
-    chunks = []
-    start = 0
+    # Initialize the RecursiveCharacterTextSplitter
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=overlap,
+        length_function=len,
+        is_separator_regex=False,
+        separators=[
+            "\n\n",  # Split by paragraphs first
+            "\n",    # Then by lines
+            ". ",    # Then by sentences
+            " ",     # Then by words
+            "",      # Finally by characters if needed
+        ]
+    )
 
-    while start < len(text):
-        # Calculate end position
-        end = start + chunk_size
-
-        # If this is not the last chunk, try to break at a sentence boundary
-        if end < len(text):
-            # Look for sentence endings (., !, ?) within the last 100 characters
-            search_start = max(start, end - 100)
-            search_text = text[search_start:end]
-
-            # Find the last sentence ending
-            sentence_endings = [m.end() for m in re.finditer(r'[.!?]\s+', search_text)]
-
-            if sentence_endings:
-                # Adjust end to the last sentence ending
-                end = search_start + sentence_endings[-1]
-            else:
-                # If no sentence ending found, try to break at a word boundary
-                while end > start and not text[end].isspace():
-                    end -= 1
-
-        # Extract chunk
-        chunk = text[start:end].strip()
-        if chunk:
-            chunks.append(chunk)
-
-        # Move start position (with overlap)
-        start = end - overlap if end < len(text) else end
-
-        # Prevent infinite loop
-        if start <= chunks[-1:] and start < len(text):
-            start = end
+    # Split the text and return chunks
+    chunks = text_splitter.split_text(text)
 
     return chunks
 
@@ -111,20 +83,21 @@ def format_chat_history(messages: List[Dict[str, str]]) -> str:
 def format_story_context(chunks: List[str]) -> str:
     """
     Format retrieved story chunks into a context string for the LLM.
+    This context is used internally by the LLM and should not be shown to users.
 
     Args:
         chunks: List of story text chunks
 
     Returns:
-        Formatted context string
+        Formatted context string for LLM processing
     """
     if not chunks:
         return ""
 
-    context = "📚 **Relevant Story Context:**\n\n"
+    context = "Relevant story context:\n\n"
 
     for i, chunk in enumerate(chunks, 1):
-        context += f"**Context {i}:**\n{chunk}\n\n"
+        context += f"Context {i}:\n{chunk}\n\n"
 
     context += "---\n\n"
 

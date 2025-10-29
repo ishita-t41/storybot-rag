@@ -94,7 +94,7 @@ async def chat(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        print(f"❌ Error in chat endpoint: {e}")
+        print(f"Error in chat endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while processing your message: {str(e)}"
@@ -171,7 +171,7 @@ async def clear_history(
         )
 
     except Exception as e:
-        print(f"❌ Error in clear_history endpoint: {e}")
+        print(f" Error in clear_history endpoint: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"An error occurred while clearing chat history: {str(e)}"

@@ -13,6 +13,7 @@ import os
 import sys
 import requests
 from pathlib import Path
+from PyPDF2 import PdfReader
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
@@ -57,11 +58,11 @@ def download_from_google_drive(file_id: str, output_path: str) -> bool:
                 if chunk:
                     f.write(chunk)
 
-        print(f"✅ Downloaded to: {output_path}")
+        print(f"Downloaded to: {output_path}")
         return True
 
     except Exception as e:
-        print(f"❌ Error downloading file: {e}")
+        print(f"Error downloading file: {e}")
         return False
 
 
@@ -90,10 +91,10 @@ def extract_google_drive_id(url: str) -> str:
 
 def ingest_story_from_file(file_path: str, clear_existing: bool = True) -> bool:
     """
-    Ingest a story from a text file.
+    Ingest a story from a text or PDF file.
 
     Args:
-        file_path: Path to the story text file
+        file_path: Path to the story file (.txt or .pdf)
         clear_existing: Whether to clear existing story chunks
 
     Returns:
@@ -102,14 +103,47 @@ def ingest_story_from_file(file_path: str, clear_existing: bool = True) -> bool:
     try:
         # Read file
         print(f"\n📖 Reading story from: {file_path}")
-        with open(file_path, 'r', encoding='utf-8') as f:
-            text = f.read()
 
-        if not text or len(text.strip()) == 0:
-            print("❌ File is empty or contains no text")
-            return False
+        # Determine file type and read accordingly
+        file_extension = file_path.lower().split('.')[-1]
 
-        print(f"✅ Read {len(text)} characters")
+        if file_extension == 'pdf':
+            # Read PDF file
+            print("📄 Detected PDF file, extracting text...")
+            try:
+                with open(file_path, 'rb') as f:
+                    pdf_reader = PdfReader(f)
+                    text_parts = []
+
+                    print(f"📄 Processing {len(pdf_reader.pages)} pages...")
+                    for page_num, page in enumerate(pdf_reader.pages, 1):
+                        if page_num % 10 == 0:
+                            print(f"   Processed {page_num}/{len(pdf_reader.pages)} pages...")
+                        page_text = page.extract_text()
+                        if page_text:
+                            text_parts.append(page_text)
+
+                    text = '\n'.join(text_parts)
+
+                    if not text or len(text.strip()) == 0:
+                        print(" PDF file contains no extractable text")
+                        return False
+
+                    print(f"✅ Extracted text from {len(pdf_reader.pages)} PDF pages")
+
+            except Exception as e:
+                print(f" Error reading PDF file: {e}")
+                return False
+        else:
+            # Read as text file
+            with open(file_path, 'r', encoding='utf-8') as f:
+                text = f.read()
+
+            if not text or len(text.strip()) == 0:
+                print(" File is empty or contains no text")
+                return False
+
+        print(f" Read {len(text):,} characters")
 
         # Initialize database
         print("\n🔧 Initializing database...")
@@ -120,7 +154,7 @@ def ingest_story_from_file(file_path: str, clear_existing: bool = True) -> bool:
             if clear_existing:
                 print("\n🗑️  Clearing existing story chunks...")
                 deleted_count = vector_search_service.delete_all_story_chunks(db)
-                print(f"✅ Deleted {deleted_count} existing chunks")
+                print(f" Deleted {deleted_count} existing chunks")
 
             # Chunk the text
             print(f"\n✂️  Chunking text (size={config.CHUNK_SIZE}, overlap={config.CHUNK_OVERLAP})...")
@@ -130,21 +164,21 @@ def ingest_story_from_file(file_path: str, clear_existing: bool = True) -> bool:
                 overlap=config.CHUNK_OVERLAP
             )
 
-            print(f"✅ Created {len(chunks)} chunks")
+            print(f" Created {len(chunks)} chunks")
 
             # Prepare chunk data with metadata
-            print("\n📝 Preparing chunk metadata...")
+            print("\n Preparing chunk metadata...")
             chunk_data = []
-            for i, chunk_text in enumerate(chunks):
-                metadata = extract_metadata_from_chunk(chunk_text, i)
+            for i, chunk_content in enumerate(chunks):
+                metadata = extract_metadata_from_chunk(chunk_content, i)
                 chunk_data.append({
-                    "chunk_text": chunk_text,
+                    "chunk_text": chunk_content,
                     "chunk_index": i,
                     "metadata": json.dumps(metadata)
                 })
 
             # Store chunks with embeddings
-            print(f"\n🚀 Generating embeddings and storing chunks...")
+            print("\n Generating embeddings and storing chunks...")
             print("⏳ This may take a few minutes for large stories...")
 
             stored_chunks = vector_search_service.store_story_chunks_batch(
@@ -155,17 +189,17 @@ def ingest_story_from_file(file_path: str, clear_existing: bool = True) -> bool:
             total_characters = sum(len(chunk) for chunk in chunks)
 
             print(f"\n{'='*60}")
-            print("✅ INGESTION COMPLETE!")
+            print(" INGESTION COMPLETE!")
             print(f"{'='*60}")
-            print(f"📊 Chunks created: {len(stored_chunks)}")
-            print(f"📊 Total characters: {total_characters:,}")
-            print(f"📊 Average chunk size: {total_characters / len(chunks):.0f} characters")
+            print(f"Chunks created: {len(stored_chunks)}")
+            print(f"Total characters: {total_characters:,}")
+            print(f" Average chunk size: {total_characters / len(chunks):.0f} characters")
             print(f"{'='*60}\n")
 
             return True
 
     except Exception as e:
-        print(f"\n❌ Error during ingestion: {e}")
+        print(f"\n Error during ingestion: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -198,7 +232,7 @@ def ingest_story_from_text(text: str, clear_existing: bool = True) -> bool:
         return result
 
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f"Error: {e}")
         return False
 
 
@@ -258,7 +292,7 @@ Examples:
     try:
         config.validate()
     except Exception as e:
-        print(f"\n❌ Configuration error: {e}")
+        print(f"\n Configuration error: {e}")
         print("Please ensure your .env file is properly configured")
         return 1
 
@@ -268,7 +302,7 @@ Examples:
     if args.file:
         # Ingest from file
         if not os.path.exists(args.file):
-            print(f"\n❌ File not found: {args.file}")
+            print(f"\n File not found: {args.file}")
             return 1
 
         success = ingest_story_from_file(args.file, clear_existing)
@@ -278,7 +312,7 @@ Examples:
         file_id = extract_google_drive_id(args.url)
 
         if not file_id:
-            print(f"\n❌ Could not extract file ID from URL: {args.url}")
+            print(f"\n Could not extract file ID from URL: {args.url}")
             print("Please ensure the URL is in one of these formats:")
             print("  - https://drive.google.com/file/d/FILE_ID/view")
             print("  - https://drive.google.com/open?id=FILE_ID")
@@ -299,17 +333,17 @@ Examples:
         success = ingest_story_from_text(args.text, clear_existing)
 
     else:
-        print("\n❌ No input method specified")
+        print("\n No input method specified")
         parser.print_help()
         return 1
 
     # Return status
     if success:
-        print("🎉 Story ingestion completed successfully!")
+        print("Story ingestion completed successfully!")
         print("You can now use Story Mode to ask questions about the story.\n")
         return 0
     else:
-        print("❌ Story ingestion failed. Please check the errors above.\n")
+        print(" Story ingestion failed. Please check the errors above.\n")
         return 1
 
 

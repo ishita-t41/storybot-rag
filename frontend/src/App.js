@@ -110,7 +110,13 @@ function App() {
                   <input
                     type="checkbox"
                     checked={isStoryMode}
-                    onChange={(e) => setIsStoryMode(e.target.checked)}
+                    onChange={(e) => {
+                      setIsStoryMode(e.target.checked);
+                      // Automatically turn off history when story mode is enabled
+                      if (e.target.checked) {
+                        setIsHistoryEnabled(false);
+                      }
+                    }}
                   />
                   <span className="slider"></span>
                 </div>
@@ -123,7 +129,13 @@ function App() {
                   <input
                     type="checkbox"
                     checked={isHistoryEnabled}
-                    onChange={(e) => setIsHistoryEnabled(e.target.checked)}
+                    onChange={(e) => {
+                      setIsHistoryEnabled(e.target.checked);
+                      // Automatically turn off story mode when history is enabled
+                      if (e.target.checked) {
+                        setIsStoryMode(false);
+                      }
+                    }}
                   />
                   <span className="slider"></span>
                 </div>
