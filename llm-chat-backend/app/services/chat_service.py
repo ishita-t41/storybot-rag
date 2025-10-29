@@ -160,7 +160,6 @@ class ChatService:
         """
         try:
             k = top_k if top_k is not None else config.SIMILARITY_TOP_K
-            query_lower = query.lower()
 
             # Check if query is about metadata (title, author, etc.)
             # These queries typically need the first chunks which contain publication info
@@ -169,58 +168,16 @@ class ChatService:
                 'what is this story', 'what story', 'which story', 'what book',
                 'published', 'publication', 'written by', 'who wrote'
             ]
+            query_lower = query.lower()
             is_metadata_query = any(keyword in query_lower for keyword in metadata_keywords)
-
-            # Check if query is about the ending/conclusion
-            ending_keywords = [
-                'ending', 'end', 'last chapter', 'conclusion', 'finale', 'how does it end',
-                'final chapter', 'concludes', 'finished', 'last part', 'epilogue',
-                'what happens at the end', 'how it ends', 'story end'
-            ]
-            is_ending_query = any(keyword in query_lower for keyword in ending_keywords)
-
-            # Check if query is about the beginning/start
-            beginning_keywords = [
-                'beginning', 'start', 'first chapter', 'opening', 'how does it start',
-                'starts with', 'begins', 'initial', 'first part', 'prologue',
-                'what happens at the beginning', 'how it starts', 'story start'
-            ]
-            is_beginning_query = any(keyword in query_lower for keyword in beginning_keywords)
-
-            from app.models import StoryChunk
 
             if is_metadata_query:
                 # For metadata queries, retrieve the first few chunks which typically contain
                 # title, author, and publication information
+                from app.models import StoryChunk
                 first_chunks = db.query(StoryChunk).order_by(StoryChunk.id).limit(k).all()
+                # Return with dummy similarity scores since we're not doing similarity search
                 chunks_with_scores = [(chunk, 1.0) for chunk in first_chunks]
-            elif is_ending_query:
-                # For ending queries, retrieve the last N chunks (excluding Project Gutenberg boilerplate)
-                # Get total chunk count first
-                total_chunks = db.query(StoryChunk).count()
-                
-                # Skip the last few chunks which might contain Project Gutenberg boilerplate
-                # and retrieve chunks from the actual story ending
-                skip_last = min(10, total_chunks // 20)  # Skip last 10 chunks or 5% of total, whichever is smaller
-                ending_start = max(1, total_chunks - k - skip_last)
-                ending_end = total_chunks - skip_last
-                
-                ending_chunks = db.query(StoryChunk).filter(
-                    StoryChunk.id >= ending_start,
-                    StoryChunk.id <= ending_end
-                ).order_by(StoryChunk.id).limit(k).all()
-                
-                chunks_with_scores = [(chunk, 1.0) for chunk in ending_chunks]
-            elif is_beginning_query:
-                # For beginning queries, retrieve the first N chunks after skipping title page/metadata
-                # Skip the first few chunks which might contain just title/publication info
-                skip_first = min(3, k // 2)  # Skip first 3 chunks or half of k, whichever is smaller
-                
-                beginning_chunks = db.query(StoryChunk).filter(
-                    StoryChunk.id > skip_first
-                ).order_by(StoryChunk.id).limit(k).all()
-                
-                chunks_with_scores = [(chunk, 1.0) for chunk in beginning_chunks]
             else:
                 # For content queries, use vector similarity search
                 chunks_with_scores = self.vector_service.search_similar_story_chunks(
