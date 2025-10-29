@@ -8,6 +8,7 @@ function App() {
   const [isStoryMode, setIsStoryMode] = useState(false);
   const [isHistoryEnabled, setIsHistoryEnabled] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -103,24 +104,40 @@ function App() {
         <div className="chat-header">
           <h1>StoryBot Chat</h1>
           <div className="controls">
-            <div className="toggle-group">
-              <label className="toggle-label">
-                <span>Story Mode</span>
-                <div className="toggle-switch">
-                  <input
-                    type="checkbox"
-                    checked={isStoryMode}
-                    onChange={(e) => {
-                      setIsStoryMode(e.target.checked);
-                      // Automatically turn off history when story mode is enabled
-                      if (e.target.checked) {
+            <div className="mode-selector">
+              <div className="dropdown">
+                <button 
+                  className="dropdown-btn"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                >
+                  {isStoryMode ? 'Story' : 'General'}
+                  <span className={`dropdown-arrow ${isDropdownOpen ? 'open' : ''}`}>▼</span>
+                </button>
+                {isDropdownOpen && (
+                  <div className="dropdown-menu">
+                    <button 
+                      className={`dropdown-item ${!isStoryMode ? 'active' : ''}`}
+                      onClick={() => {
+                        setIsStoryMode(false);
+                        setIsHistoryEnabled(true);
+                        setIsDropdownOpen(false);
+                      }}
+                    >
+                      General
+                    </button>
+                    <button 
+                      className={`dropdown-item ${isStoryMode ? 'active' : ''}`}
+                      onClick={() => {
+                        setIsStoryMode(true);
                         setIsHistoryEnabled(false);
-                      }
-                    }}
-                  />
-                  <span className="slider"></span>
-                </div>
-              </label>
+                        setIsDropdownOpen(false);
+                      }}
+                    >
+                      Story
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="toggle-group">
               <label className="toggle-label">
@@ -129,11 +146,10 @@ function App() {
                   <input
                     type="checkbox"
                     checked={isHistoryEnabled}
+                    disabled={isStoryMode}
                     onChange={(e) => {
-                      setIsHistoryEnabled(e.target.checked);
-                      // Automatically turn off story mode when history is enabled
-                      if (e.target.checked) {
-                        setIsStoryMode(false);
+                      if (!isStoryMode) {
+                        setIsHistoryEnabled(e.target.checked);
                       }
                     }}
                   />

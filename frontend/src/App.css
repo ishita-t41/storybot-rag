@@ -23,7 +23,7 @@ body {
 
 .chat-container {
   width: 100%;
-  max-width: 800px;
+  max-width: 1200px;
   height: 90vh;
   background: white;
   border-radius: 12px;
@@ -52,6 +52,87 @@ body {
   align-items: center;
   gap: 20px;
   flex-wrap: wrap;
+}
+
+.mode-selector {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  min-width: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dropdown-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.dropdown-arrow {
+  font-size: 12px;
+  transition: transform 0.3s ease;
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.dropdown-item {
+  width: 100%;
+  background: transparent;
+  color: #333;
+  border: none;
+  padding: 10px 16px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.dropdown-item:hover {
+  background: #f8f9fa;
+}
+
+.dropdown-item.active {
+  background: #667eea;
+  color: white;
+  font-weight: 600;
+}
+
+.dropdown-item.active:hover {
+  background: #5a6fd8;
 }
 
 .toggle-group {
@@ -108,6 +189,15 @@ input:checked + .slider {
   background-color: #4CAF50;
 }
 
+input:disabled + .slider {
+  background-color: rgba(255, 255, 255, 0.1);
+  cursor: not-allowed;
+}
+
+input:disabled + .slider:before {
+  background-color: rgba(255, 255, 255, 0.5);
+}
+
 input:checked + .slider:before {
   transform: translateX(26px);
 }
@@ -138,7 +228,7 @@ input:checked + .slider:before {
 
 .message {
   display: flex;
-  max-width: 70%;
+  max-width: 80%;
 }
 
 .message.user {
@@ -390,6 +480,12 @@ input:checked + .slider:before {
 }
 
 /* Responsive design */
+@media (max-width: 1024px) {
+  .chat-container {
+    max-width: 900px;
+  }
+}
+
 @media (max-width: 768px) {
   .App {
     padding: 10px;
@@ -397,6 +493,7 @@ input:checked + .slider:before {
   
   .chat-container {
     height: 95vh;
+    max-width: 100%;
   }
   
   .controls {
@@ -416,6 +513,17 @@ input:checked + .slider:before {
   }
   
   .toggle-label {
+    font-size: 13px;
+  }
+  
+  .dropdown-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    min-width: 90px;
+  }
+  
+  .dropdown-item {
+    padding: 8px 12px;
     font-size: 13px;
   }
 }
